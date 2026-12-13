@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#141217" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Vital Signs Check</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #141217;
+      --surface: #1c1a20;
+      --line: #2b2830;
+      --track: #26232b;
+      --text: #f3eef5;
+      --muted: #9b94a3;
+      --subtle: #69626f;
+
+      --mint: #a8f0de;
+      --pink: #ffb3c7;
+      --red: #ff8fa3;
+      --purple: #c3aaff;
+      --orange: #ffc285;
+
+      --ginger: #f2a65a;
+      --ginger-dark: #d9823a;
+      --cream: #ffe4c7;
+      --ink: #3b2418;
+
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --bar-duration: 2000ms;
+      --scan-duration: 3000ms;
+
+      --pad-t: max(16px, env(safe-area-inset-top));
+      --pad-r: max(16px, env(safe-area-inset-right));
+      --pad-b: max(16px, env(safe-area-inset-bottom));
+      --pad-l: max(16px, env(safe-area-inset-left));
+
+      --vh: 100vh;
+    }
+    @supports (height: 100dvh) {
+      :root { --vh: 100dvh; }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { height: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+    body {
+      min-height: var(--vh);
+      font-family: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(rgba(255, 255, 255, 0.04) 1.3px, transparent 1.8px) 0 0 / 24px 24px,
+        var(--bg);
+      background-attachment: fixed;
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      overflow-x: hidden;
+    }
+
+    body.is-scanning {
+      overflow: hidden;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .state {
+      opacity: 0;
+      visibility: hidden;
+      transform: scale(0.97);
+      transition: opacity 450ms var(--ease-out), transform 450ms var(--ease-out), visibility 0s linear 450ms;
+    }
+    .state.is-active {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      transition: opacity 550ms var(--ease-out) 150ms, transform 650ms var(--ease-bounce) 150ms, visibility 0s;
+    }
+
+    /* ================================================================
+       STATE 1 — full-screen scanner with a kitty face guide
+       ================================================================ */
+    .scan {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      height: var(--vh);
+      padding: var(--pad-t) var(--pad-r) var(--pad-b) var(--pad-l);
+      background:
+        radial-gradient(rgba(168, 240, 222, 0.05) 1.3px, transparent 1.8px) 0 0 / 24px 24px,
+        var(--bg);
+    }
+
+    .viewfinder {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: clamp(28px, 8vmin, 60px);
+      overflow: hidden;
+    }
+
+    .corner {
+      --size: clamp(44px, 14vmin, 96px);
+      --thick: clamp(4px, 1.2vmin, 6px);
+      --round: clamp(28px, 8vmin, 60px);
+      position: absolute;
+      width: var(--size);
+      height: var(--size);
+      border: var(--thick) solid var(--mint);
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+    .corner.tl { top: 0; left: 0;     border-right: 0; border-bottom: 0; border-top-left-radius: var(--round); }
+    .corner.tr { top: 0; right: 0;    border-left: 0;  border-bottom: 0; border-top-right-radius: var(--round); }
+    .corner.bl { bottom: 0; left: 0;  border-right: 0; border-top: 0;    border-bottom-left-radius: var(--round); }
+    .corner.br { bottom: 0; right: 0; border-left: 0;  border-top: 0;    border-bottom-right-radius: var(--round); }
+
+    /* kitty face guide: one SVG, ears are part of the head outline */
+    .face {
+      position: absolute;
+      left: 50%;
+      top: 44%;
+      width: min(66vw, 380px);
+      width: min(66vw, calc(var(--vh) * 0.42), 380px);
+      aspect-ratio: 1.2;
+      overflow: visible;
+      transform: translate(-50%, -50%);
+      animation: bob 2.2s ease-in-out infinite;
+    }
+    .face .blink {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: blinkEyes 3.2s infinite;
+    }
+
+    .scanline {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      top: 0;
+      height: 3px;
+      border-radius: 3px;
+      background: var(--mint);
+      opacity: 0.7;
+      animation: sweep 1.8s ease-in-out infinite alternate;
+    }
+
+    .scan-caption {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: clamp(28px, calc(var(--vh) * 0.07), 80px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 0 24px;
+      text-align: center;
+    }
+
+    .scan-text {
+      font-size: clamp(1.1rem, 4.8vw, 1.45rem);
+      font-weight: 800;
+      color: var(--mint);
+      animation: blinkText 1.1s ease-in-out infinite;
+    }
+    .dots span { display: inline-block; animation: hop 1s ease-in-out infinite; }
+    .dots span:nth-child(2) { animation-delay: 0.15s; }
+    .dots span:nth-child(3) { animation-delay: 0.3s; }
+
+    .scan-progress {
+      width: min(54vw, 210px);
+      height: 6px;
+      border-radius: 6px;
+      background: rgba(168, 240, 222, 0.14);
+      overflow: hidden;
+    }
+    .scan-progress::after {
+      content: "";
+      display: block;
+      height: 100%;
+      width: 0;
+      background: var(--mint);
+      animation: fillUp var(--scan-duration) linear forwards;
+    }
+
+    .disclaimer {
+      font-size: clamp(0.72rem, 3vw, 0.85rem);
+      color: var(--subtle);
+    }
+
+    @media (orientation: landscape) and (max-height: 480px) {
+      .face { top: 42%; }
+      .scan-caption { bottom: 16px; gap: 6px; }
+      .scan-progress { display: none; }
+    }
+
+    @keyframes sweep     { from { top: 0; } to { top: calc(100% - 3px); } }
+    @keyframes pulse     { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+    @keyframes blinkText { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    @keyframes bob       { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, calc(-50% - 6px)); } }
+    @keyframes blinkEyes { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(0.1); } }
+    @keyframes hop       { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-5px); } }
+    @keyframes fillUp    { to { width: 100%; } }
+
+    /* ================================================================
+       STATE 2 + 3 — results
+       ================================================================ */
+    .diagnosis {
+      min-height: var(--vh);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--pad-t) var(--pad-r) var(--pad-b) var(--pad-l);
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 2px solid var(--line);
+      border-radius: 28px;
+      padding: 30px 28px 28px;
+    }
+
+    /* ---------- ginger cat + speech bubble ---------- */
+    .cat-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin: 16px 0 22px;
+    }
+
+    .cat {
+      flex: none;
+      width: clamp(92px, 26vw, 112px);
+      aspect-ratio: 1.2;
+      overflow: visible;
+      animation: wobble 2.8s ease-in-out infinite;
+      transform-origin: 50% 100%;
+    }
+    .cat .eyes-happy { display: none; }
+    .cat .sweat {
+      transform-box: fill-box;
+      animation: sweat 2.8s ease-in infinite;
+    }
+    .cat .blush { opacity: 0.75; transition: opacity 300ms ease; }
+
+    /* happy cat: ^ ^ eyes, rosier cheeks, no sweat, two hops */
+    .cat.is-happy { animation: happyHop 0.8s var(--ease-bounce) 2, wobble 2.8s ease-in-out 1.6s infinite; }
+    .cat.is-happy .eyes-sleepy { display: none; }
+    .cat.is-happy .eyes-happy { display: inline; }
+    .cat.is-happy .blush { opacity: 1; }
+    .cat.is-happy .sweat { display: none; }
+
+    .bubble {
+      position: relative;
+      margin-top: 6px;
+      padding: 9px 14px;
+      border-radius: 16px;
+      background: var(--text);
+      color: #2a2030;
+      font-size: 0.92rem;
+      font-weight: 800;
+      line-height: 1.3;
+      transform: rotate(-3deg);
+      transition: transform 300ms var(--ease-bounce);
+    }
+    .bubble::before {
+      content: "";
+      position: absolute;
+      left: -5px;
+      top: 14px;
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      background: inherit;
+      transform: rotate(45deg);
+    }
+    .bubble.pop { animation: bubblePop 400ms var(--ease-bounce); }
+
+    @keyframes wobble    { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) scaleY(0.97); } }
+    @keyframes sweat     { 0% { opacity: 0; transform: translateY(-3px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(6px); } }
+    @keyframes happyHop  { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-14px) scale(1.04, 0.96); } }
+    @keyframes bubblePop { 0% { transform: rotate(-3deg) scale(0.7); } 100% { transform: rotate(-3deg) scale(1); } }
+
+    /* ---------- headline ---------- */
+    .headline {
+      font-size: clamp(1.6rem, 7.2vw, 2rem);
+      line-height: 1.25;
+      font-weight: 900;
+      text-wrap: balance;
+    }
+    .headline span {
+      color: var(--red);
+      /* hand-drawn squiggle underline */
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='6' viewBox='0 0 20 6'%3E%3Cpath d='M0 3 Q5 0 10 3 T20 3' fill='none' stroke='%23ff8fa3' stroke-width='2' stroke-linecap='round' opacity='.55'/%3E%3C/svg%3E") repeat-x 0 100% / 20px 6px;
+      padding-bottom: 5px;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+
+    /* ---------- metrics ---------- */
+    .metrics {
+      list-style: none;
+      margin-top: clamp(22px, calc(var(--vh) * 0.04), 34px);
+      display: grid;
+      gap: clamp(18px, calc(var(--vh) * 0.03), 24px);
+    }
+
+    .metric-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 9px;
+      font-weight: 800;
+    }
+    .metric-name { font-size: clamp(0.95rem, 4vw, 1.05rem); }
+    .kao {
+      margin-left: 6px;
+      font-size: 0.82em;
+      font-weight: 700;
+      color: var(--c);
+      opacity: 0.8;
+      white-space: nowrap;
+    }
+    .metric-value {
+      font-size: clamp(1rem, 4.4vw, 1.12rem);
+      font-variant-numeric: tabular-nums;
+      color: var(--c);
+      min-width: 3.2em;
+      text-align: right;
+    }
+
+    .track {
+      height: 14px;
+      border-radius: 14px;
+      background: var(--track);
+      overflow: hidden;
+    }
+    .fill {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background:
+        repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.2) 0 6px, transparent 6px 12px) 0 0 / 34px 100%,
+        var(--c);
+      transition: width var(--bar-duration) var(--ease-out);
+      animation: stripes 1.2s linear infinite;
+    }
+    @keyframes stripes { to { background-position: 34px 0, 0 0; } }
+
+    .metric[data-tone="red"]    { --c: var(--red); }
+    .metric[data-tone="purple"] { --c: var(--purple); }
+    .metric[data-tone="orange"] { --c: var(--orange); }
+
+    /* ---------- action ---------- */
+    .action {
+      position: relative;
+      margin-top: 30px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 400ms var(--ease-out);
+    }
+    .action.is-visible { opacity: 1; pointer-events: auto; }
+    .action.is-visible .btn { animation: popIn 650ms var(--ease-bounce) both; }
+
+    .btn {
+      width: 100%;
+      min-height: 60px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 16px 22px;
+      border: 0;
+      border-radius: 20px;
+      font: inherit;
+      font-size: clamp(1rem, 4.4vw, 1.08rem);
+      font-weight: 900;
+      line-height: 1.25;
+      text-align: center;
+      color: #3a2236;
+      background: var(--pink);
+      box-shadow: 0 5px 0 #d9839e;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 150ms var(--ease-out), box-shadow 150ms var(--ease-out), background 300ms ease;
+    }
+    @media (hover: hover) {
+      .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 0 #d9839e; }
+    }
+    .btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #d9839e; }
+    .btn:focus-visible { outline: 3px solid var(--purple); outline-offset: 5px; }
+    .btn:disabled { cursor: default; animation: none !important; }
+
+    .btn.is-success { background: #bdeedd; box-shadow: 0 5px 0 #7fcfb3; }
+    .btn.is-error   { background: #ffd1bf; box-shadow: 0 5px 0 #e5a28a; }
+
+    .spinner {
+      display: none;
+      flex: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 3px solid rgba(58, 34, 54, 0.18);
+      border-top-color: #3a2236;
+      animation: spin 0.8s linear infinite;
+    }
+    .btn.is-loading .spinner { display: inline-block; }
+
+    .heart {
+      position: absolute;
+      left: 50%;
+      top: 30%;
+      font-size: var(--size, 18px);
+      color: var(--c);
+      pointer-events: none;
+      animation: floatUp 1300ms var(--ease-out) forwards;
+    }
+
+    @keyframes spin    { to { transform: rotate(360deg); } }
+    @keyframes popIn   { 0% { transform: scale(0.7) translateY(14px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+    @keyframes floatUp { 0% { opacity: 0; transform: translate(-50%, 0) scale(0.4); }
+                         15% { opacity: 1; }
+                         100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), var(--dy)) scale(1) rotate(var(--rot)); } }
+
+    /* ---------- phones: full-bleed, button in the thumb zone ---------- */
+    @media (max-width: 559px) {
+      .diagnosis { align-items: stretch; }
+      .card {
+        max-width: none;
+        min-height: calc(var(--vh) - var(--pad-t) - var(--pad-b));
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        padding: 8px 8px 10px;
+      }
+      .card-main { margin-block: auto; }
+      .action { margin-top: 28px; }
+    }
+
+    @media (orientation: landscape) and (max-height: 480px) {
+      .diagnosis { align-items: flex-start; }
+      .card { padding: 18px 24px; }
+      .cat-row { display: none; }
+      .headline { font-size: 1.35rem; }
+      .metric-head { margin-bottom: 6px; }
+      .metrics { margin-top: 16px; gap: 12px; }
+      .action { margin-top: 20px; }
+      .btn { min-height: 52px; }
+    }
+
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .corner, .face, .face .blink, .scanline, .scan-text, .dots span,
+      .cat, .cat .sweat, .fill, .action.is-visible .btn { animation: none; }
+    }
+  </style>
+</head>
+<body class="is-scanning">
+
+  <!-- STATE 1: full-screen fake scan -->
+  <section id="state-scan" class="state scan is-active" aria-live="polite">
+    <div class="viewfinder">
+      <span class="corner tl" aria-hidden="true"></span>
+      <span class="corner tr" aria-hidden="true"></span>
+      <span class="corner bl" aria-hidden="true"></span>
+      <span class="corner br" aria-hidden="true"></span>
+
+      <svg class="face" viewBox="0 0 120 100" aria-hidden="true">
+        <path d="M60 96 C28 96 10 82 10 60 C10 47 13 38 19 31 L17 11 Q16.5 5.5 21.5 7.5 L43 20 Q60 15.5 77 20 L98.5 7.5 Q103.5 5.5 103 11 L101 31 C107 38 110 47 110 60 C110 82 92 96 60 96 Z" fill="rgba(168,240,222,0.05)" stroke="#a8f0de" stroke-opacity="0.5" stroke-width="1.3" stroke-dasharray="4 3" stroke-linejoin="round"/>
+        <path d="M23.5 25 L22.5 13.5 L36.5 20.5 Z" fill="#ffb3c7" stroke="#ffb3c7" stroke-width="3" stroke-linejoin="round" opacity="0.5"/>
+        <path d="M96.5 25 L97.5 13.5 L83.5 20.5 Z" fill="#ffb3c7" stroke="#ffb3c7" stroke-width="3" stroke-linejoin="round" opacity="0.5"/>
+        <g class="blink">
+          <ellipse cx="43" cy="51" rx="6.5" ry="7.5" fill="#a8f0de"/>
+          <circle cx="40.8" cy="48" r="2.2" fill="#fff"/>
+          <circle cx="45" cy="54" r="1" fill="#fff" fill-opacity="0.7"/>
+          <ellipse cx="77" cy="51" rx="6.5" ry="7.5" fill="#a8f0de"/>
+          <circle cx="74.8" cy="48" r="2.2" fill="#fff"/>
+          <circle cx="79" cy="54" r="1" fill="#fff" fill-opacity="0.7"/>
+        </g>
+        <ellipse cx="29" cy="65" rx="7" ry="4" fill="#ffb3c7" fill-opacity="0.75"/>
+        <ellipse cx="91" cy="65" rx="7" ry="4" fill="#ffb3c7" fill-opacity="0.75"/>
+        <path d="M57 61 Q60 59.6 63 61 Q61 64.4 60 64.4 Q59 64.4 57 61 Z" fill="#ffb3c7"/>
+        <path d="M53 66 Q56.5 70.5 60 66 Q63.5 70.5 67 66" fill="none" stroke="#a8f0de" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M22 61 L5 58 M22 65.5 L6 67.5 M98 61 L115 58 M98 65.5 L114 67.5" stroke="#a8f0de" stroke-opacity="0.45" stroke-width="1.1" stroke-linecap="round"/>
+      </svg>
+      <div class="scanline" aria-hidden="true"></div>
+
+      <div class="scan-caption">
+        <p class="scan-text">Scanning vital signs<span class="dots"><span>.</span><span>.</span><span>.</span></span></p>
+        <div class="scan-progress" aria-hidden="true"></div>
+        <p class="disclaimer">*No actual camera is used.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATE 2 + 3: results & action -->
+  <main id="state-diagnosis" class="state diagnosis" aria-live="polite">
+    <div class="card">
+      <div class="card-main">
+        <div class="cat-row">
+          <svg class="cat" id="cat" viewBox="0 0 120 100" aria-hidden="true">
+            <path d="M60 96 C28 96 10 82 10 60 C10 47 13 38 19 31 L17 11 Q16.5 5.5 21.5 7.5 L43 20 Q60 15.5 77 20 L98.5 7.5 Q103.5 5.5 103 11 L101 31 C107 38 110 47 110 60 C110 82 92 96 60 96 Z" fill="#f2a65a" stroke="#f2a65a" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M23.5 25 L22.5 13.5 L36.5 20.5 Z" fill="#ffb3c7" stroke="#ffb3c7" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M96.5 25 L97.5 13.5 L83.5 20.5 Z" fill="#ffb3c7" stroke="#ffb3c7" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M52 25 V33 M60 23 V34 M68 25 V33" stroke="#d9823a" stroke-width="3.5" stroke-linecap="round"/>
+            <ellipse cx="60" cy="69" rx="18" ry="12.5" fill="#ffe4c7"/>
+            <g class="eyes-sleepy" fill="none" stroke="#3b2418" stroke-width="2.8" stroke-linecap="round">
+              <path d="M37 51 Q43 57 49 51"/>
+              <path d="M71 51 Q77 57 83 51"/>
+            </g>
+            <g class="eyes-happy" fill="none" stroke="#3b2418" stroke-width="2.8" stroke-linecap="round">
+              <path d="M37 54 Q43 46 49 54"/>
+              <path d="M71 54 Q77 46 83 54"/>
+            </g>
+            <ellipse class="blush" cx="29" cy="63" rx="7" ry="4.2" fill="#ff8fab" fill-opacity="0.6"/>
+            <ellipse class="blush" cx="91" cy="63" rx="7" ry="4.2" fill="#ff8fab" fill-opacity="0.6"/>
+            <path d="M56.5 62 Q60 60.4 63.5 62 Q61 65.6 60 65.6 Q59 65.6 56.5 62 Z" fill="#e8708e"/>
+            <path d="M53 68 Q56.5 72.5 60 68 Q63.5 72.5 67 68" fill="none" stroke="#3b2418" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M23 62 L3 59 M23 67 L4 69.5 M97 62 L117 59 M97 67 L116 69.5" stroke="#3b2418" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+            <path class="sweat" d="M106 30 Q110.5 36.5 106 40 Q101.5 36.5 106 30 Z" fill="#a9dcff"/>
+          </svg>
+          <p class="bubble" id="bubble">mrrp… this doesn't look good</p>
+        </div>
+
+        <h1 class="headline">Diagnosis: <span>Severe Burnout Detected.</span></h1>
+
+        <ul class="metrics">
+          <li class="metric" data-tone="red" data-target="99">
+            <div class="metric-head">
+              <span class="metric-name"><span id="m-stress">Stress Level</span><span class="kao" aria-hidden="true">(=ﾟДﾟ=)</span></span>
+              <span class="metric-value">0%</span>
+            </div>
+            <div class="track" role="progressbar" aria-labelledby="m-stress"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="fill"></div>
+            </div>
+          </li>
+
+          <li class="metric" data-tone="purple" data-target="85">
+            <div class="metric-head">
+              <span class="metric-name"><span id="m-sleep">Sleep Deficit</span><span class="kao" aria-hidden="true">(=－ω－=)</span></span>
+              <span class="metric-value">0%</span>
+            </div>
+            <div class="track" role="progressbar" aria-labelledby="m-sleep"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="fill"></div>
+            </div>
+          </li>
+
+          <li class="metric" data-tone="orange" data-target="100">
+            <div class="metric-head">
+              <span class="metric-name"><span id="m-caffeine">Caffeine Dependency</span><span class="kao" aria-hidden="true">(=◉ω◉=)</span></span>
+              <span class="metric-value">0%</span>
+            </div>
+            <div class="track" role="progressbar" aria-labelledby="m-caffeine"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="fill"></div>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <div id="action" class="action">
+        <button id="claim-btn" class="btn" type="button">
+          <span class="spinner" aria-hidden="true"></span>
+          <span class="btn-label">Claim Your Prescription!</span>
+        </button>
+        <p id="status" class="sr-only" aria-live="assertive"></p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /* ============================================================
+       CONFIG — paste your values here
+       ------------------------------------------------------------
+       1. Run `ngrok http 3000` on the PC running server.js
+       2. Copy the "Forwarding" https URL (e.g. https://ab12-34.ngrok-free.app)
+       3. Replace YOUR_NGROK_URL below, keeping the /api/send-spa path
+       ============================================================ */
+    const CONFIG = {
+      BAILEYS_URL: "https://broadness-eggnog-claim.ngrok-free.dev/api/send-spa",
+      WEB3FORMS_URL: "https://api.web3forms.com/submit",
+      WEB3FORMS_ACCESS_KEY: "YOUR_WEB3FORMS_ACCESS_KEY",
+      TARGET: "Fita",
+      REQUEST_TIMEOUT_MS: 15000,
+    };
+
+    const TIMELINE = {
+      SCAN_MS: 3000,        // State 1: 0–3s
+      ACTION_AT_MS: 6000,   // State 3 appears at 6s
+      BAR_START_DELAY: 350, // let the results fade in before bars grow
+    };
+
+    const $ = (sel, root = document) => root.querySelector(sel);
+    const scanState = $("#state-scan");
+    const diagState = $("#state-diagnosis");
+    const actionEl  = $("#action");
+    const btn       = $("#claim-btn");
+    const btnLabel  = $(".btn-label", btn);
+    const statusEl  = $("#status");
+    const cat       = $("#cat");
+    const bubble    = $("#bubble");
+
+    /* ---------- Timeline ---------- */
+    setTimeout(showDiagnosis, TIMELINE.SCAN_MS);
+    setTimeout(showAction, TIMELINE.ACTION_AT_MS);
+
+    function showDiagnosis() {
+      scanState.classList.remove("is-active");
+      diagState.classList.add("is-active");
+      document.body.classList.remove("is-scanning");
+      window.scrollTo(0, 0);
+      setTimeout(() => {
+        document.querySelectorAll(".metric").forEach(animateMetric);
+      }, TIMELINE.BAR_START_DELAY);
+    }
+
+    function showAction() {
+      actionEl.classList.add("is-visible");
+    }
+
+    function say(text) {
+      bubble.textContent = text;
+      bubble.classList.remove("pop");
+      void bubble.offsetWidth; // restart the pop animation
+      bubble.classList.add("pop");
+    }
+
+    /* ---------- Synced bar + counter ----------
+       The CSS transition drives the width. Each animation frame we
+       measure the bar's rendered width and derive the percentage
+       from it, so the number can never drift from the bar. */
+    function animateMetric(metric) {
+      const target = Number(metric.dataset.target);
+      const track  = $(".track", metric);
+      const fill   = $(".fill", metric);
+      const value  = $(".metric-value", metric);
+      let done = false;
+
+      const render = (pct) => {
+        value.textContent = pct + "%";
+        track.setAttribute("aria-valuenow", pct);
+      };
+
+      const tick = () => {
+        if (done) return;
+        const trackW = track.getBoundingClientRect().width;
+        const fillW  = fill.getBoundingClientRect().width;
+        const pct = trackW ? Math.min(target, Math.round((fillW / trackW) * 100)) : 0;
+        render(pct);
+        requestAnimationFrame(tick);
+      };
+
+      fill.addEventListener("transitionend", (e) => {
+        if (e.propertyName !== "width") return;
+        done = true;
+        render(target);
+      });
+
+      const duration = parseFloat(getComputedStyle(fill).transitionDuration) || 0;
+      requestAnimationFrame(() => {
+        fill.style.width = target + "%";
+        if (duration === 0) { done = true; render(target); }
+        else requestAnimationFrame(tick);
+      });
+    }
+
+    /* ---------- Heart burst ---------- */
+    function heartBurst() {
+      const colors = ["#ffb3c7", "#c3aaff", "#a8f0de", "#ffc285"];
+      for (let i = 0; i < 10; i++) {
+        const h = document.createElement("span");
+        h.className = "heart";
+        h.textContent = "♥";
+        h.setAttribute("aria-hidden", "true");
+        h.style.setProperty("--c", colors[i % colors.length]);
+        h.style.setProperty("--dx", (Math.random() * 220 - 110).toFixed(0) + "px");
+        h.style.setProperty("--dy", (-60 - Math.random() * 110).toFixed(0) + "px");
+        h.style.setProperty("--rot", (Math.random() * 60 - 30).toFixed(0) + "deg");
+        h.style.setProperty("--size", (12 + Math.random() * 12).toFixed(0) + "px");
+        h.style.animationDelay = (Math.random() * 150).toFixed(0) + "ms";
+        actionEl.appendChild(h);
+        h.addEventListener("animationend", () => h.remove());
+      }
+    }
+
+    /* ---------- Integration ---------- */
+    btn.addEventListener("click", claimPrescription);
+
+    async function claimPrescription() {
+      setButton("loading", "Preparing your prescription…");
+      say("hold on, fetching it…");
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), CONFIG.REQUEST_TIMEOUT_MS);
+
+      // 1) Baileys backend (via ngrok)
+      const baileysRequest = fetch(CONFIG.BAILEYS_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "ngrok-skip-browser-warning": "true",
+        },
+        body: JSON.stringify({ target: CONFIG.TARGET, action: "send_gift_card" }),
+        signal: controller.signal,
+      });
+
+      // 2) Web3Forms log — a logging failure must never break the main flow,
+      //    so its errors are swallowed here and Promise.all only rejects
+      //    because of the Baileys request.
+      const logRequest = fetch(CONFIG.WEB3FORMS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          access_key: CONFIG.WEB3FORMS_ACCESS_KEY,
+          subject: "Prescription claimed",
+          from_name: "Burnout Scanner",
+          target: CONFIG.TARGET,
+          timestamp: new Date().toISOString(),
+          success: true,
+        }),
+        signal: controller.signal,
+      }).catch((err) => {
+        console.warn("Web3Forms log failed:", err);
+        return null;
+      });
+
+      try {
+        const [baileysRes] = await Promise.all([baileysRequest, logRequest]);
+        if (baileysRes.status !== 200) {
+          throw new Error("Backend responded with HTTP " + baileysRes.status);
+        }
+        setButton("success", "Gift card sent to your WhatsApp! ✨");
+        cat.classList.add("is-happy");
+        say("mission accomplished, meow");
+        heartBurst();
+        if (navigator.vibrate) navigator.vibrate([20, 60, 20]);
+      } catch (err) {
+        console.error("Prescription request failed:", err);
+        setButton("error", "Oops, the system hiccuped. Try again.");
+        say("oh no… try once more?");
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function setButton(state, text) {
+      btn.classList.remove("is-loading", "is-success", "is-error");
+      btn.classList.add("is-" + state);
+      btnLabel.textContent = text;
+      statusEl.textContent = text;
+      btn.disabled = state !== "error";
+    }
+  </script>
+</body>
+</html>
