@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#141217" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex" />
+  <title>Your prescription</title>
+  <meta property="og:title" content="Your prescription: 1x spa day" />
+  <meta property="og:description" content="Doctor's orders. Use it whenever you're free." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #141217; --surface: #1c1a20; --line: #2b2830;
+      --text: #f3eef5; --muted: #9b94a3; --pink: #ffb3c7; --red: #ff8fa3;
+      --vh: 100vh;
+    }
+    @supports (height: 100dvh) { :root { --vh: 100dvh; } }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: var(--vh);
+      font-family: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: radial-gradient(rgba(255,255,255,0.04) 1.3px, transparent 1.8px) 0 0 / 24px 24px, var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+    main { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 22px; }
+
+    .cat-row { display: flex; align-items: flex-start; gap: 14px; margin-top: 16px; }
+    .cat {
+      flex: none; width: clamp(84px, 24vw, 104px); aspect-ratio: 1.2; overflow: visible;
+      animation: wobble 2.8s ease-in-out infinite; transform-origin: 50% 100%;
+    }
+    .bubble {
+      position: relative; margin-top: 6px; padding: 9px 14px; border-radius: 16px;
+      background: var(--text); color: #2a2030; font-size: 0.95rem; font-weight: 800;
+      transform: rotate(-3deg);
+    }
+    .bubble::before {
+      content: ""; position: absolute; left: -5px; top: 14px; width: 12px; height: 12px;
+      border-radius: 2px; background: inherit; transform: rotate(45deg);
+    }
+
+    h1 { font-size: clamp(1.6rem, 7.2vw, 2rem); line-height: 1.2; font-weight: 900; }
+    h1 span { color: var(--red); }
+
+    .voucher {
+      display: block; width: 100%; height: auto;
+      border-radius: 20px; border: 2px solid var(--line);
+      background: var(--surface);
+    }
+    .frame {
+      min-height: 200px; display: grid; place-items: center;
+      border-radius: 20px; border: 2px solid var(--line); background: var(--surface);
+      overflow: hidden;
+    }
+    .frame .voucher { border: 0; border-radius: 0; }
+    .loading { padding: 32px 20px; color: var(--muted); font-weight: 800; text-align: center; line-height: 1.5; }
+    .hint { color: var(--muted); font-size: 0.9rem; font-weight: 700; text-align: center; }
+
+    .btn {
+      display: flex; align-items: center; justify-content: center;
+      min-height: 58px; padding: 16px 22px; border-radius: 20px;
+      font: inherit; font-size: 1.05rem; font-weight: 900; text-decoration: none;
+      color: #3a2236; background: var(--pink); box-shadow: 0 5px 0 #d9839e;
+      transition: transform 150ms ease, box-shadow 150ms ease;
+    }
+    .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #d9839e; }
+
+    [hidden] { display: none !important; }
+    @keyframes wobble { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) scaleY(0.97); } }
+    @media (prefers-reduced-motion: reduce) { .cat { animation: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="cat-row">
+      <svg class="cat" viewBox="0 0 120 100" aria-hidden="true">
+            <path d="M60 96 C28 96 10 82 10 60 C10 47 13 38 19 31 L17 11 Q16.5 5.5 21.5 7.5 L43 20 Q60 15.5 77 20 L98.5 7.5 Q103.5 5.5 103 11 L101 31 C107 38 110 47 110 60 C110 82 92 96 60 96 Z" fill="#f2a65a" stroke="#f2a65a" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M23.5 25 L22.5 13.5 L36.5 20.5 Z" fill="#ffb3c7" stroke="#ffb3c7" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M96.5 25 L97.5 13.5 L83.5 20.5 Z" fill="#ffb3c7" stroke="#ffb3c7" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M52 25 V33 M60 23 V34 M68 25 V33" stroke="#d9823a" stroke-width="3.5" stroke-linecap="round"/>
+            <ellipse cx="60" cy="69" rx="18" ry="12.5" fill="#ffe4c7"/>
+            <g class="eyes" fill="none" stroke="#3b2418" stroke-width="2.8" stroke-linecap="round">
+              <path d="M37 54 Q43 46 49 54"/>
+              <path d="M71 54 Q77 46 83 54"/>
+            </g>
+            <ellipse class="blush" cx="29" cy="63" rx="7" ry="4.2" fill="#ff8fab" fill-opacity="0.6"/>
+            <ellipse class="blush" cx="91" cy="63" rx="7" ry="4.2" fill="#ff8fab" fill-opacity="0.6"/>
+            <path d="M56.5 62 Q60 60.4 63.5 62 Q61 65.6 60 65.6 Q59 65.6 56.5 62 Z" fill="#e8708e"/>
+            <path d="M53 68 Q56.5 72.5 60 68 Q63.5 72.5 67 68" fill="none" stroke="#3b2418" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M23 62 L3 59 M23 67 L4 69.5 M97 62 L117 59 M97 67 L116 69.5" stroke="#3b2418" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+      <p class="bubble">for you, sayang</p>
+    </div>
+
+    <h1>Your prescription: <span>1x spa day.</span></h1>
+
+    <div class="frame" id="frame">
+      <div class="loading" id="status">Unwrapping your gift…</div>
+    </div>
+    <p class="hint" id="hint" hidden>Press and hold the picture to save it</p>
+
+    <a class="btn" id="save" hidden>Save voucher</a>
+  </main>
+  <script>
+    // The key lives after "#" in the link, which browsers never send to any server.
+    (async () => {
+      const frame = document.getElementById("frame");
+      const status = document.getElementById("status");
+      const save = document.getElementById("save");
+      const hint = document.getElementById("hint");
+      const fail = (msg) => { status.textContent = msg; };
+
+      const params = new URLSearchParams(location.hash.slice(1));
+      const k = params.get("k");
+      const type = params.get("t") || "image/jpeg";
+      if (!k) return fail("Hmm, this link is missing its last part. Open the full link from WhatsApp.");
+      if (!window.crypto || !crypto.subtle) return fail("Please open this link in Chrome or Safari.");
+
+      try {
+        const b64 = k.replace(/-/g, "+").replace(/_/g, "/");
+        const keyBytes = Uint8Array.from(atob(b64 + "===".slice((b64.length + 3) % 4)), (c) => c.charCodeAt(0));
+        const res = await fetch("spa-gift.enc", { cache: "no-store" });
+        if (!res.ok) throw new Error("missing file");
+        const data = new Uint8Array(await res.arrayBuffer());
+        if (new TextDecoder().decode(data.slice(0, 5)) !== "GIFT1") throw new Error("bad file");
+        const key = await crypto.subtle.importKey("raw", keyBytes, "AES-GCM", false, ["decrypt"]);
+        const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: data.slice(5, 17) }, key, data.slice(17));
+
+        const url = URL.createObjectURL(new Blob([plain], { type }));
+        const img = new Image();
+        img.className = "voucher";
+        img.alt = "Spa day gift voucher";
+        img.src = url;
+        await img.decode().catch(() => {});
+        frame.replaceChildren(img);
+        save.href = url;
+        save.download = "spa-day-voucher." + (type.split("/")[1] || "jpg").replace("jpeg", "jpg");
+        save.hidden = false;
+        hint.hidden = false;
+      } catch (err) {
+        console.error(err);
+        fail("This gift link doesn't match the voucher anymore. Ask for a fresh link.");
+      }
+    })();
+  </script>
+</body>
+</html>
