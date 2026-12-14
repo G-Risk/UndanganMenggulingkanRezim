@@ -120,9 +120,8 @@
       const hint = document.getElementById("hint");
       const fail = (msg) => { status.textContent = msg; };
 
-      const params = new URLSearchParams(location.hash.slice(1));
-      const k = params.get("k");
-      const type = params.get("t") || "image/jpeg";
+      const raw = location.hash.slice(1);
+      const k = raw.includes("=") ? new URLSearchParams(raw).get("k") : raw;
       if (!k) return fail("Hmm, this link is missing its last part. Open the full link from WhatsApp.");
       if (!window.crypto || !crypto.subtle) return fail("Please open this link in Chrome or Safari.");
 
@@ -136,6 +135,11 @@
         const key = await crypto.subtle.importKey("raw", keyBytes, "AES-GCM", false, ["decrypt"]);
         const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: data.slice(5, 17) }, key, data.slice(17));
 
+        const b = new Uint8Array(plain.slice(0, 12));
+        const type = b[0] === 0x89 && b[1] === 0x50 ? "image/png"
+          : b[0] === 0x47 && b[1] === 0x49 ? "image/gif"
+          : b[8] === 0x57 && b[9] === 0x45 ? "image/webp"
+          : "image/jpeg";
         const url = URL.createObjectURL(new Blob([plain], { type }));
         const img = new Image();
         img.className = "voucher";
