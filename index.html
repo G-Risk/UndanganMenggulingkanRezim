@@ -601,8 +601,6 @@
        ============================================================ */
     const CONFIG = {
       BAILEYS_URL: "https://broadness-eggnog-claim.ngrok-free.dev/api/send-spa",
-      WEB3FORMS_URL: "https://api.web3forms.com/submit",
-      WEB3FORMS_ACCESS_KEY: "YOUR_WEB3FORMS_ACCESS_KEY",
       TARGET: "Fita",
       REQUEST_TIMEOUT_MS: 15000,
     };
@@ -716,39 +714,18 @@
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), CONFIG.REQUEST_TIMEOUT_MS);
 
-      // 1) Baileys backend (via ngrok)
-      const baileysRequest = fetch(CONFIG.BAILEYS_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "ngrok-skip-browser-warning": "true",
-        },
-        body: JSON.stringify({ target: CONFIG.TARGET, action: "send_gift_card" }),
-        signal: controller.signal,
-      });
-
-      // 2) Web3Forms log — a logging failure must never break the main flow,
-      //    so its errors are swallowed here and Promise.all only rejects
-      //    because of the Baileys request.
-      const logRequest = fetch(CONFIG.WEB3FORMS_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          access_key: CONFIG.WEB3FORMS_ACCESS_KEY,
-          subject: "Prescription claimed",
-          from_name: "Burnout Scanner",
-          target: CONFIG.TARGET,
-          timestamp: new Date().toISOString(),
-          success: true,
-        }),
-        signal: controller.signal,
-      }).catch((err) => {
-        console.warn("Web3Forms log failed:", err);
-        return null;
-      });
-
+      // Ask the WhatsApp sender on your PC (via ngrok) to send the gift.
+      // It also messages you on WhatsApp, so no email key lives in this public page.
       try {
-        const [baileysRes] = await Promise.all([baileysRequest, logRequest]);
+        const baileysRes = await fetch(CONFIG.BAILEYS_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "ngrok-skip-browser-warning": "true",
+          },
+          body: JSON.stringify({ target: CONFIG.TARGET, action: "send_gift_card" }),
+          signal: controller.signal,
+        });
         if (baileysRes.status !== 200) {
           throw new Error("Backend responded with HTTP " + baileysRes.status);
         }
