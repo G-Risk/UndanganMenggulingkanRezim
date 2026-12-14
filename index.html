@@ -465,6 +465,41 @@
       .btn { min-height: 52px; }
     }
 
+    /* ---------- love shower on success ---------- */
+    .love-shower {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .love-drop {
+      position: absolute;
+      top: -48px;
+      left: var(--x);
+      width: var(--s);
+      height: var(--s);
+      color: var(--c);
+      opacity: 0;
+      animation: loveFall var(--dur) linear var(--delay) forwards;
+    }
+    .love-drop svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      animation: loveSway var(--sway) ease-in-out infinite alternate;
+    }
+    @keyframes loveFall {
+      0%   { opacity: 0; transform: translateY(0) rotate(var(--r0)); }
+      8%   { opacity: 1; }
+      85%  { opacity: 1; }
+      100% { opacity: 0; transform: translateY(calc(var(--vh) + 96px)) rotate(var(--r1)); }
+    }
+    @keyframes loveSway {
+      from { transform: translateX(calc(var(--amp) * -1)); }
+      to   { transform: translateX(var(--amp)); }
+    }
+
     .sr-only {
       position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
       overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
@@ -704,6 +739,44 @@
       }
     }
 
+    /* ---------- Love shower: hearts drifting down the whole screen ---------- */
+    function loveShower() {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const layer = document.createElement("div");
+      layer.className = "love-shower";
+      layer.setAttribute("aria-hidden", "true");
+
+      const colors = ["#ffb3c7", "#ff8fa3", "#c3aaff", "#ffc285", "#a8f0de", "#ffd3df"];
+      const heart = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.8 4.5 6.6 4.5c2.2 0 3.7 1.2 5.4 3.2 1.7-2 3.2-3.2 5.4-3.2 3.8 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg>';
+      const r = (min, max) => min + Math.random() * (max - min);
+      const count = Math.round(Math.min(64, Math.max(30, window.innerWidth / 12)));
+      let longest = 0;
+
+      for (let i = 0; i < count; i++) {
+        const drop = document.createElement("span");
+        drop.className = "love-drop";
+        drop.innerHTML = heart;
+        const delay = r(0, 2.4), dur = r(3.4, 5.6);
+        longest = Math.max(longest, delay + dur);
+        const vars = {
+          "--x": r(-2, 98).toFixed(1) + "%",
+          "--s": r(14, 32).toFixed(0) + "px",
+          "--c": colors[i % colors.length],
+          "--dur": dur.toFixed(2) + "s",
+          "--delay": delay.toFixed(2) + "s",
+          "--r0": r(-25, 25).toFixed(0) + "deg",
+          "--r1": r(-70, 70).toFixed(0) + "deg",
+          "--sway": r(0.9, 1.7).toFixed(2) + "s",
+          "--amp": r(8, 24).toFixed(0) + "px",
+        };
+        for (const [k, v] of Object.entries(vars)) drop.style.setProperty(k, v);
+        layer.appendChild(drop);
+      }
+
+      document.body.appendChild(layer);
+      setTimeout(() => layer.remove(), (longest + 0.5) * 1000);
+    }
+
     /* ---------- Integration ---------- */
     btn.addEventListener("click", claimPrescription);
 
@@ -733,6 +806,7 @@
         cat.classList.add("is-happy");
         say("Mission accomplished, meow");
         heartBurst();
+        loveShower();
         if (navigator.vibrate) navigator.vibrate([20, 60, 20]);
       } catch (err) {
         console.error("Prescription request failed:", err);
