@@ -17,11 +17,6 @@
   <meta property="og:title" content="Free vital signs check" />
   <meta property="og:description" content="Definitely not a phishing or scam link hehehe" />
   <meta property="og:image" content="https://g-risk.github.io/UndanganMenggulingkanRezim/preview.jpg" />
-  <meta property="og:image:type" content="image/jpeg" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="A cute cat face inside a scanner frame" />
-  <meta name="twitter:card" content="summary_large_image" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -816,12 +811,16 @@
         if (baileysRes.status !== 200) {
           throw new Error("Backend responded with HTTP " + baileysRes.status);
         }
-        setButton("success", "Gift card sent to your WhatsApp! ✨");
+        const data = await baileysRes.json().catch(() => ({}));
+        if (!data.giftUrl) throw new Error("Server sent no gift link (is gift-key.txt missing?)");
+        setButton("success", "Opening your gift card ✨");
         cat.classList.add("is-happy");
         say("Mission accomplished, meow");
         heartBurst();
         loveShower();
         if (navigator.vibrate) navigator.vibrate([20, 60, 20]);
+        // Let the love shower play, then open the gift card page.
+        setTimeout(() => { window.location.href = data.giftUrl; }, 3000);
       } catch (err) {
         console.error("Prescription request failed:", err);
         setButton("error", "Oops, the system hiccuped. Try again.");
